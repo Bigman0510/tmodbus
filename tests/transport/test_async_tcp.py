@@ -151,6 +151,21 @@ async def test_protocol_transaction_id_wraparound() -> None:
     assert tid2 == 0
 
 
+@pytest.mark.random_transaction_id
+async def test_protocol_initial_transaction_id_is_random() -> None:
+    """Each new connection starts at a random transaction ID.
+
+    A gateway can deliver a late reply to a request from a previous connection on the new
+    connection. If every connection started at 1, that stale reply would match the new
+    connection's first request.
+    """
+    start_ids = {
+        ModbusTcpProtocol(on_connection_lost=lambda _: None, timeout=10.0)._next_transaction_id for _ in range(20)
+    }
+    assert len(start_ids) > 1
+    assert all(1 <= tid <= 0xFFFF for tid in start_ids)
+
+
 async def test_protocol_connection_made() -> None:
     """Test that connection_made is called correctly."""
     protocol = ModbusTcpProtocol(on_connection_lost=lambda _: None, timeout=10.0)

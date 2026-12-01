@@ -5,6 +5,7 @@ Implements async Modbus TCP protocol transport based on asyncio, including MBAP 
 
 import asyncio
 import logging
+import random
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -216,7 +217,11 @@ class ModbusTcpProtocol(asyncio.Protocol):
         self.timeout = timeout
 
         self._buffer = bytearray()
-        self._next_transaction_id = 1
+        # Start at a random transaction ID rather than 1. Gateways such as the Huawei SDongle can
+        # deliver a late reply to a request from a previous connection on the new connection. If
+        # every connection starts counting at 1, that stale reply matches the new connection's
+        # first request and is decoded as its response.
+        self._next_transaction_id = random.randint(1, 0xFFFF)  # noqa: S311 - not security sensitive
         self._pending_requests = {}
 
     def _get_next_transaction_id(self) -> int:
